@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Foco Concurso</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:      #0D0F14;
+  --surface: #151820;
+  --card:    #1C2030;
+  --border:  #252A3A;
+  --green:   #A8FF3E;
+  --green2:  #6FCF24;
+  --blue:    #4A9EFF;
+  --orange:  #FF8C42;
+  --red:     #FF4D6D;
+  --yellow:  #FFD166;
+  --text:    #E8EAF0;
+  --muted:   #5A6180;
+  --r:       14px;
+  --mono:    'IBM Plex Mono', monospace;
+  --sans:    'IBM Plex Sans', sans-serif;
+  --display: 'Bebas Neue', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(ellipse 60% 40% at 70% 10%, rgba(168,255,62,.04) 0%, transparent 60%),
+              radial-gradient(ellipse 40% 30% at 10% 80%, rgba(74,158,255,.04) 0%, transparent 60%);
+}
+
+/* ── LAYOUT ── */
+.app { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 220px; flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  padding: 0 0 24px; position: sticky; top: 0; height: 100vh;
+}
+.brand {
+  padding: 28px 22px 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.brand-name {
+  font-family: var(--display);
+  font-size: 28px; letter-spacing: .04em;
+  color: var(--green); line-height: 1;
+}
+.brand-sub { font-size: 10px; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; margin-top: 2px; }
+
+.nav { flex: 1; padding: 0 12px; display: flex; flex-direction: column; gap: 4px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 10px;
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  color: var(--muted); transition: all .18s; border: none; background: none; width: 100%; text-align: left;
+}
+.nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+.nav-item:hover { background: var(--card); color: var(--text); }
+.nav-item.active { background: rgba(168,255,62,.12); color: var(--green); }
+.nav-item .nav-badge {
+  margin-left: auto; background: var(--red); color: #fff;
+  font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 99px;
+}
+
+.sidebar-footer { padding: 0 22px; }
+.total-hoje {
+  background: rgba(168,255,62,.08); border: 1px solid rgba(168,255,62,.2);
+  border-radius: 10px; padding: 14px;
+}
+.total-hoje-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+.total-hoje-val { font-family: var(--mono); font-size: 26px; font-weight: 600; color: var(--green); margin-top: 2px; }
+
+/* MAIN */
+.main { flex: 1; overflow-y: auto; padding: 36px 40px 60px; }
+
+/* PAGES */
+.page { display: none; animation: fadeIn .3s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* SECTION HEADER */
+.sec-header { margin-bottom: 28px; }
+.sec-title { font-family: var(--display); font-size: 36px; letter-spacing: .03em; color: var(--text); line-height: 1; }
+.sec-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+/* ── CRONÔMETRO PAGE ── */
+.timer-layout { display: grid; grid-template-columns: 1fr 320px; gap: 24px; }
+
+.timer-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 40px; text-align: center;
+}
+.timer-subject-bar {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 32px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 16px;
+}
+.timer-subject-bar select {
+  flex: 1; background: transparent; border: none; color: var(--text);
+  font-family: var(--sans); font-size: 14px; font-weight: 500; outline: none; cursor: pointer;
+}
+.timer-subject-bar select option { background: var(--card); }
+.timer-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; transition: background .3s; }
+.timer-dot.running { background: var(--green); animation: blink 1s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+.timer-display {
+  font-family: var(--mono); font-size: 88px; font-weight: 600;
+  color: var(--green); letter-spacing: -.02em; line-height: 1;
+  text-shadow: 0 0 40px rgba(168,255,62,.25);
+  transition: color .3s;
+  margin-bottom: 8px;
+}
+.timer-display.paused { color: var(--yellow); text-shadow: 0 0 40px rgba(255,209,102,.2); }
+
+.timer-laps { font-size: 12px; color: var(--muted); margin-bottom: 36px; font-family: var(--mono); }
+
+.timer-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn {
+  font-family: var(--sans); font-weight: 600; font-size: 13px;
+  border: none; cursor: pointer; border-radius: 10px;
+  padding: 12px 24px; transition: all .15s; letter-spacing: .02em;
+}
+.btn-primary { background: var(--green); color: #0D0F14; }
+.btn-primary:hover { background: #bfff5a; transform: translateY(-1px); }
+.btn-ghost { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.btn-ghost:hover { background: var(--card); }
+.btn-danger { background: rgba(255,77,109,.15); color: var(--red); border: 1px solid rgba(255,77,109,.3); }
+.btn-danger:hover { background: rgba(255,77,109,.25); }
+.btn-sm { padding: 8px 16px; font-size: 12px; }
+
+.timer-note { margin-top: 28px; }
+.timer-note textarea {
+  width: 100%; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px; color: var(--text);
+  font-family: var(--sans); font-size: 13px; resize: vertical;
+  min-height: 90px; outline: none; transition: border-color .2s;
+}
+.timer-note textarea:focus { border-color: var(--green); }
+.timer-note textarea::placeholder { color: var(--muted); }
+
+.timer-sidebar {}
+.card-box {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 22px; margin-bottom: 16px;
+}
+.card-box-title { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 16px; }
+
+/* session log inside timer sidebar */
+.session-mini { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
+.session-mini-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 8px; background: var(--surface);
+}
+.s-color { width: 3px; height: 32px; border-radius: 2px; flex-shrink: 0; }
+.s-info { flex: 1; min-width: 0; }
+.s-subject { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-time { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.s-dur { font-family: var(--mono); font-size: 13px; font-weight: 600; color: var(--green); flex-shrink: 0; }
+
+/* ── MATÉRIAS PAGE ── */
+.subject-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.subject-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 22px; position: relative; overflow: hidden;
+  transition: transform .2s, border-color .2s;
+}
+.subject-card:hover { transform: translateY(-2px); border-color: var(--border); }
+.subject-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+}
+.subject-card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+.subject-name { font-size: 16px; font-weight: 600; }
+.subject-concurso { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.subject-actions { display: flex; gap: 4px; }
+.icon-btn {
+  width: 28px; height: 28px; border-radius: 6px; border: none; cursor: pointer;
+  background: var(--surface); color: var(--muted); display: flex; align-items: center; justify-content: center;
+  font-size: 13px; transition: all .15s;
+}
+.icon-btn:hover { background: var(--border); color: var(--text); }
+.icon-btn.del:hover { background: rgba(255,77,109,.15); color: var(--red); }
+
+.subject-hours { display: flex; align-items: baseline; gap: 6px; margin-bottom: 12px; }
+.subject-hours-val { font-family: var(--mono); font-size: 30px; font-weight: 600; }
+.subject-hours-label { font-size: 12px; color: var(--muted); }
+.subject-meta { font-size: 11px; color: var(--muted); }
+
+.prog-track { height: 6px; background: var(--surface); border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
+.prog-fill { height: 100%; border-radius: 99px; transition: width 1s cubic-bezier(.22,1,.36,1); }
+
+/* add subject form */
+.form-box {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 28px;
+}
+.form-box h3 { font-size: 15px; font-weight: 600; margin-bottom: 20px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.form-group input, .form-group select {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px; color: var(--text);
+  font-family: var(--sans); font-size: 13px; outline: none; transition: border-color .2s;
+}
+.form-group input:focus, .form-group select:focus { border-color: var(--green); }
+.form-group input::placeholder { color: var(--muted); }
+.form-group select option { background: var(--card); }
+
+/* ── METAS PAGE ── */
+.goals-layout { display: grid; grid-template-columns: 1fr 340px; gap: 24px; }
+.goals-list { display: flex; flex-direction: column; gap: 14px; }
+.goal-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 22px;
+  display: flex; align-items: center; gap: 20px;
+}
+.goal-ring { flex-shrink: 0; position: relative; width: 64px; height: 64px; }
+.goal-ring svg { transform: rotate(-90deg); }
+.goal-ring-text {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--green);
+}
+.goal-info { flex: 1; min-width: 0; }
+.goal-name { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.goal-detail { font-size: 12px; color: var(--muted); }
+.goal-deadline { font-size: 11px; margin-top: 6px; display: flex; align-items: center; gap: 5px; }
+.deadline-ok   { color: var(--green); }
+.deadline-warn { color: var(--yellow); }
+.deadline-late { color: var(--red); }
+
+/* ── REVISÕES PAGE ── */
+.rev-layout { display: grid; grid-template-columns: 1fr 300px; gap: 24px; }
+.rev-list { display: flex; flex-direction: column; gap: 10px; }
+.rev-item {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px 20px;
+  display: flex; align-items: center; gap: 16px;
+}
+.rev-date-box {
+  flex-shrink: 0; width: 52px; text-align: center;
+  background: var(--surface); border-radius: 10px; padding: 8px 4px;
+}
+.rev-day { font-family: var(--mono); font-size: 22px; font-weight: 600; line-height: 1; color: var(--text); }
+.rev-month { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.rev-info { flex: 1; min-width: 0; }
+.rev-subject { font-size: 14px; font-weight: 600; }
+.rev-topic { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.rev-badge {
+  flex-shrink: 0; font-size: 10px; font-weight: 700; padding: 4px 10px;
+  border-radius: 99px; text-transform: uppercase; letter-spacing: .06em;
+}
+.rev-today { background: rgba(168,255,62,.15); color: var(--green); border: 1px solid rgba(168,255,62,.3); }
+.rev-soon  { background: rgba(255,209,102,.12); color: var(--yellow); border: 1px solid rgba(255,209,102,.3); }
+.rev-past  { background: rgba(255,77,109,.12); color: var(--red); border: 1px solid rgba(255,77,109,.3); }
+.rev-future{ background: rgba(90,97,128,.15); color: var(--muted); border: 1px solid var(--border); }
+.rev-del { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 14px; padding: 4px; border-radius: 6px; transition: color .15s; }
+.rev-del:hover { color: var(--red); }
+
+/* ── HISTÓRICO PAGE ── */
+.hist-table {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); overflow: hidden;
+}
+.hist-head {
+  display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 80px;
+  padding: 12px 20px; background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+}
+.hist-row {
+  display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 80px;
+  padding: 14px 20px; border-bottom: 1px solid var(--border);
+  font-size: 13px; align-items: center; transition: background .15s;
+}
+.hist-row:last-child { border-bottom: none; }
+.hist-row:hover { background: var(--surface); }
+.hist-tag {
+  font-size: 10px; font-weight: 600; padding: 3px 8px;
+  border-radius: 6px; display: inline-block;
+}
+.empty-state {
+  padding: 60px 20px; text-align: center; color: var(--muted); font-size: 14px;
+}
+.empty-state .empty-icon { font-size: 40px; margin-bottom: 10px; opacity: .4; }
+
+/* ── UTILITIES ── */
+.chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+.chip {
+  padding: 6px 14px; border-radius: 99px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+  cursor: pointer; transition: all .15s;
+}
+.chip.active { background: rgba(168,255,62,.12); color: var(--green); border-color: rgba(168,255,62,.3); }
+
+.stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 28px; }
+.stat-mini {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 12px; padding: 18px; text-align: center;
+}
+.stat-mini-val { font-family: var(--mono); font-size: 28px; font-weight: 600; color: var(--green); }
+.stat-mini-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+/* modal */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.7);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100; opacity: 0; pointer-events: none; transition: opacity .2s;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 18px; padding: 32px; width: 100%; max-width: 460px;
+  transform: translateY(20px); transition: transform .25s;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal h3 { font-size: 18px; font-weight: 700; margin-bottom: 22px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 22px; justify-content: flex-end; }
+
+.toast {
+  position: fixed; bottom: 28px; right: 28px;
+  background: var(--green); color: #0D0F14;
+  font-weight: 600; font-size: 13px; padding: 12px 20px;
+  border-radius: 10px; z-index: 200;
+  transform: translateY(80px); transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+  pointer-events: none;
+}
+.toast.show { transform: translateY(0); }
+
+@media (max-width: 900px) {
+  .sidebar { width: 60px; }
+  .brand-name, .brand-sub, .nav-item span, .sidebar-footer { display: none; }
+  .timer-layout, .goals-layout, .rev-layout { grid-template-columns: 1fr; }
+  .main { padding: 24px 20px 60px; }
+  .stats-row { grid-template-columns: repeat(2,1fr); }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-name">Foco</div>
+    <div class="brand-sub">Concurso</div>
+  </div>
+  <nav class="nav">
+    <button class="nav-item active" onclick="goPage('cronometro', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+      <span>Cronômetro</span>
+    </button>
+    <button class="nav-item" onclick="goPage('materias', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>Matérias</span>
+    </button>
+    <button class="nav-item" onclick="goPage('metas', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4m-3.22-7.78-2.83 2.83M7.05 16.95l-2.83 2.83m0-14.56 2.83 2.83m9.9 9.9 2.83 2.83"/></svg>
+      <span>Metas</span>
+    </button>
+    <button class="nav-item" onclick="goPage('revisoes', this)" id="nav-rev">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Revisões</span>
+      <span class="nav-badge" id="rev-badge" style="display:none">0</span>
+    </button>
+    <button class="nav-item" onclick="goPage('historico', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <span>Histórico</span>
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="total-hoje">
+      <div class="total-hoje-label">Hoje</div>
+      <div class="total-hoje-val" id="total-hoje-val">00:00:00</div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- ── CRONÔMETRO ── -->
+  <div class="page active" id="page-cronometro">
+    <div class="sec-header">
+      <div class="sec-title">CRONÔMETRO</div>
+      <div class="sec-sub">Registre sua sessão de estudos</div>
+    </div>
+
+    <div class="timer-layout">
+      <div class="timer-card">
+        <div class="timer-subject-bar">
+          <div class="timer-dot" id="timer-dot"></div>
+          <select id="timer-subject-sel">
+            <option value="">— Selecione a matéria —</option>
+          </select>
+        </div>
+
+        <div class="timer-display" id="timer-display">00:00:00</div>
+        <div class="timer-laps" id="timer-laps">Pronto para começar</div>
+
+        <div class="timer-btns">
+          <button class="btn btn-primary" id="btn-start" onclick="startTimer()">▶ Iniciar</button>
+          <button class="btn btn-ghost" id="btn-pause" onclick="pauseTimer()" style="display:none">⏸ Pausar</button>
+          <button class="btn btn-ghost" id="btn-resume" onclick="resumeTimer()" style="display:none">▶ Retomar</button>
+          <button class="btn btn-danger" id="btn-stop" onclick="stopTimer()" style="display:none">■ Finalizar</button>
+          <button class="btn btn-ghost btn-sm" id="btn-reset" onclick="resetTimer()">↺ Zerar</button>
+        </div>
+
+        <div class="timer-note" style="margin-top:24px">
+          <div class="form-group">
+            <label>Anotação da sessão (opcional)</label>
+            <textarea id="timer-note-txt" placeholder="O que você estudou? Dúvidas, pontos importantes..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="timer-sidebar">
+        <div class="card-box">
+          <div class="card-box-title">Sessões de hoje</div>
+          <div class="session-mini" id="sessions-today">
+            <div class="empty-state" style="padding:20px 0"><div class="empty-icon">📖</div>Nenhuma sessão ainda</div>
+          </div>
+        </div>
+        <div class="card-box">
+          <div class="card-box-title">Revisões pendentes hoje</div>
+          <div id="rev-hoje-list"><div style="color:var(--muted);font-size:13px">Nenhuma revisão para hoje</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MATÉRIAS ── -->
+  <div class="page" id="page-materias">
+    <div class="sec-header">
+      <div class="sec-title">MATÉRIAS</div>
+      <div class="sec-sub">Gerencie suas disciplinas</div>
+    </div>
+
+    <div class="subject-grid" id="subject-grid">
+      <div class="empty-state"><div class="empty-icon">📚</div>Nenhuma matéria cadastrada</div>
+    </div>
+
+    <div class="form-box">
+      <h3>+ Adicionar matéria</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nome da matéria</label>
+          <input id="subj-name" type="text" placeholder="Ex: Direito Constitucional"/>
+        </div>
+        <div class="form-group">
+          <label>Concurso alvo</label>
+          <input id="subj-concurso" type="text" placeholder="Ex: TJSP 2025"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Meta de horas</label>
+          <input id="subj-meta" type="number" min="1" placeholder="Ex: 120"/>
+        </div>
+        <div class="form-group">
+          <label>Cor</label>
+          <select id="subj-color">
+            <option value="var(--green)">Verde</option>
+            <option value="var(--blue)">Azul</option>
+            <option value="var(--orange)">Laranja</option>
+            <option value="var(--red)">Vermelho</option>
+            <option value="var(--yellow)">Amarelo</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addSubject()">Adicionar matéria</button>
+    </div>
+  </div>
+
+  <!-- ── METAS ── -->
+  <div class="page" id="page-metas">
+    <div class="sec-header">
+      <div class="sec-title">METAS</div>
+      <div class="sec-sub">Acompanhe seu progresso</div>
+    </div>
+    <div class="goals-layout">
+      <div>
+        <div class="goals-list" id="goals-list">
+          <div class="empty-state"><div class="empty-icon">🎯</div>Cadastre matérias para ver suas metas</div>
+        </div>
+      </div>
+      <div>
+        <div class="card-box">
+          <div class="card-box-title">Adicionar meta extra</div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label>Título</label>
+            <input id="meta-title" type="text" placeholder="Ex: Resolver 500 questões"/>
+          </div>
+          <div class="form-row" style="margin-bottom:12px">
+            <div class="form-group">
+              <label>Meta (qtd / horas)</label>
+              <input id="meta-total" type="number" placeholder="500"/>
+            </div>
+            <div class="form-group">
+              <label>Progresso atual</label>
+              <input id="meta-current" type="number" placeholder="0"/>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:14px">
+            <label>Prazo</label>
+            <input id="meta-deadline" type="date"/>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="addGoal()">Salvar meta</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── REVISÕES ── -->
+  <div class="page" id="page-revisoes">
+    <div class="sec-header">
+      <div class="sec-title">REVISÕES</div>
+      <div class="sec-sub">Agenda de revisão espaçada</div>
+    </div>
+    <div class="rev-layout">
+      <div>
+        <div class="chip-row" id="rev-filter-row">
+          <div class="chip active" onclick="filterRevs('all',this)">Todas</div>
+          <div class="chip" onclick="filterRevs('hoje',this)">Hoje</div>
+          <div class="chip" onclick="filterRevs('proximas',this)">Próximas 7d</div>
+          <div class="chip" onclick="filterRevs('atrasadas',this)">Atrasadas</div>
+        </div>
+        <div class="rev-list" id="rev-list">
+          <div class="empty-state"><div class="empty-icon">📅</div>Nenhuma revisão agendada</div>
+        </div>
+      </div>
+      <div>
+        <div class="card-box">
+          <div class="card-box-title">Agendar revisão</div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label>Matéria</label>
+            <select id="rev-subject-sel">
+              <option value="">Selecione...</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label>Tópico</label>
+            <input id="rev-topic" type="text" placeholder="Ex: Art. 5º da CF, capítulo 3..."/>
+          </div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label>Data da revisão</label>
+            <input id="rev-date" type="date"/>
+          </div>
+          <div class="form-group" style="margin-bottom:16px">
+            <label>Sugestão de revisão espaçada</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
+              <button class="btn btn-ghost btn-sm" onclick="setRevDate(1)">+1d</button>
+              <button class="btn btn-ghost btn-sm" onclick="setRevDate(3)">+3d</button>
+              <button class="btn btn-ghost btn-sm" onclick="setRevDate(7)">+7d</button>
+              <button class="btn btn-ghost btn-sm" onclick="setRevDate(14)">+14d</button>
+              <button class="btn btn-ghost btn-sm" onclick="setRevDate(30)">+30d</button>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="addRevision()">Agendar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── HISTÓRICO ── -->
+  <div class="page" id="page-historico">
+    <div class="sec-header">
+      <div class="sec-title">HISTÓRICO</div>
+      <div class="sec-sub">Todas as sessões registradas</div>
+    </div>
+    <div class="stats-row" id="hist-stats"></div>
+    <div class="hist-table">
+      <div class="hist-head">
+        <span>Matéria</span>
+        <span>Data</span>
+        <span>Duração</span>
+        <span>Concurso</span>
+        <span></span>
+      </div>
+      <div id="hist-body">
+        <div class="empty-state"><div class="empty-icon">🕐</div>Nenhuma sessão registrada ainda</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<!-- MODAL: sessão finalizada -->
+<div class="modal-overlay" id="session-modal">
+  <div class="modal">
+    <h3>✅ Sessão registrada!</h3>
+    <div id="modal-summary" style="font-size:14px;color:var(--muted);line-height:1.8;margin-bottom:4px"></div>
+    <div style="margin-top:16px">
+      <div class="form-group">
+        <label>Agendar revisão para esta sessão?</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+          <button class="btn btn-ghost btn-sm" onclick="quickRev(1)">+1 dia</button>
+          <button class="btn btn-ghost btn-sm" onclick="quickRev(3)">+3 dias</button>
+          <button class="btn btn-ghost btn-sm" onclick="quickRev(7)">+7 dias</button>
+          <button class="btn btn-ghost btn-sm" onclick="quickRev(14)">+14 dias</button>
+          <button class="btn btn-ghost btn-sm" onclick="quickRev(30)">+30 dias</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+let state = JSON.parse(localStorage.getItem('foco_state') || 'null') || {
+  subjects: [],
+  sessions: [],
+  goals: [],
+  revisions: [],
+  todaySeconds: 0,
+  lastDate: ''
+};
+
+// Check if new day
+const todayStr = new Date().toISOString().split('T')[0];
+if (state.lastDate !== todayStr) {
+  state.todaySeconds = 0;
+  state.lastDate = todayStr;
+  save();
+}
+
+function save() {
+  localStorage.setItem('foco_state', JSON.stringify(state));
+}
+
+// ── TIMER ──
+let timerInterval = null;
+let timerSeconds = 0;
+let timerRunning = false;
+let timerPaused = false;
+let timerStartTime = null;
+let lastSession = null;
+
+function fmtTime(s) {
+  const h = String(Math.floor(s/3600)).padStart(2,'0');
+  const m = String(Math.floor((s%3600)/60)).padStart(2,'0');
+  const sec = String(s%60).padStart(2,'0');
+  return `${h}:${m}:${sec}`;
+}
+
+function startTimer() {
+  const sel = document.getElementById('timer-subject-sel');
+  if (!sel.value) { showToast('⚠ Selecione uma matéria primeiro!', 'warn'); return; }
+  timerRunning = true; timerPaused = false;
+  timerStartTime = new Date();
+  timerInterval = setInterval(() => {
+    timerSeconds++;
+    state.todaySeconds++;
+    document.getElementById('timer-display').textContent = fmtTime(timerSeconds);
+    document.getElementById('total-hoje-val').textContent = fmtTime(state.todaySeconds);
+    const m = Math.floor(timerSeconds/60);
+    document.getElementById('timer-laps').textContent = `Em andamento — ${m} min${m!==1?'s':''} estudados`;
+  }, 1000);
+  document.getElementById('btn-start').style.display='none';
+  document.getElementById('btn-pause').style.display='';
+  document.getElementById('btn-stop').style.display='';
+  document.getElementById('timer-dot').classList.add('running');
+  document.getElementById('timer-display').classList.remove('paused');
+}
+
+function pauseTimer() {
+  clearInterval(timerInterval);
+  timerPaused = true;
+  document.getElementById('btn-pause').style.display='none';
+  document.getElementById('btn-resume').style.display='';
+  document.getElementById('timer-display').classList.add('paused');
+  document.getElementById('timer-laps').textContent = '⏸ Pausado — clique em Retomar';
+  document.getElementById('timer-dot').classList.remove('running');
+}
+
+function resumeTimer() {
+  timerInterval = setInterval(() => {
+    timerSeconds++;
+    state.todaySeconds++;
+    document.getElementById('timer-display').textContent = fmtTime(timerSeconds);
+    document.getElementById('total-hoje-val').textContent = fmtTime(state.todaySeconds);
+    const m = Math.floor(timerSeconds/60);
+    document.getElementById('timer-laps').textContent = `Em andamento — ${m} min${m!==1?'s':''} estudados`;
+  }, 1000);
+  document.getElementById('btn-resume').style.display='none';
+  document.getElementById('btn-pause').style.display='';
+  document.getElementById('timer-display').classList.remove('paused');
+  document.getElementById('timer-dot').classList.add('running');
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  const sel = document.getElementById('timer-subject-sel');
+  const subId = sel.value;
+  const subj = state.subjects.find(s=>s.id===subId);
+  if (!subj || timerSeconds < 5) { resetTimer(); return; }
+
+  // accumulate hours
+  subj.hoursStudied = (subj.hoursStudied||0) + timerSeconds/3600;
+
+  const note = document.getElementById('timer-note-txt').value.trim();
+  const session = {
+    id: Date.now().toString(),
+    subjectId: subId,
+    subjectName: subj.name,
+    subjectColor: subj.color,
+    concurso: subj.concurso,
+    seconds: timerSeconds,
+    date: new Date().toISOString(),
+    note
+  };
+  state.sessions.unshift(session);
+  lastSession = session;
+  save();
+
+  document.getElementById('modal-summary').innerHTML =
+    `<strong>${subj.name}</strong><br>Duração: <strong>${fmtTime(timerSeconds)}</strong><br>Concurso: ${subj.concurso||'—'}<br>${note?'📝 '+note:''}`;
+  document.getElementById('session-modal').classList.add('open');
+
+  resetTimer(true);
+  renderSessionsToday();
+  renderHistorico();
+  renderGoals();
+}
+
+function resetTimer(quiet=false) {
+  clearInterval(timerInterval);
+  timerSeconds = 0;
+  timerRunning = false; timerPaused = false;
+  document.getElementById('timer-display').textContent = '00:00:00';
+  document.getElementById('timer-display').classList.remove('paused');
+  document.getElementById('timer-laps').textContent = 'Pronto para começar';
+  document.getElementById('btn-start').style.display='';
+  document.getElementById('btn-pause').style.display='none';
+  document.getElementById('btn-resume').style.display='none';
+  document.getElementById('btn-stop').style.display='none';
+  document.getElementById('timer-dot').classList.remove('running');
+  document.getElementById('timer-note-txt').value='';
+}
+
+function closeModal() { document.getElementById('session-modal').classList.remove('open'); }
+
+function quickRev(days) {
+  if (!lastSession) return;
+  const d = new Date(); d.setDate(d.getDate()+days);
+  const dateStr = d.toISOString().split('T')[0];
+  const subj = state.subjects.find(s=>s.id===lastSession.subjectId);
+  state.revisions.push({
+    id: Date.now().toString(),
+    subjectId: lastSession.subjectId,
+    subjectName: lastSession.subjectName,
+    subjectColor: lastSession.subjectColor,
+    topic: lastSession.note || 'Revisão geral',
+    date: dateStr
+  });
+  save();
+  renderRevisions();
+  updateRevBadge();
+  showToast(`📅 Revisão agendada para +${days} dia${days>1?'s':''}!`);
+  closeModal();
+}
+
+// ── SUBJECTS ──
+const COLORS = ['var(--green)','var(--blue)','var(--orange)','var(--red)','var(--yellow)'];
+function addSubject() {
+  const name = document.getElementById('subj-name').value.trim();
+  const concurso = document.getElementById('subj-concurso').value.trim();
+  const meta = parseFloat(document.getElementById('subj-meta').value)||0;
+  const color = document.getElementById('subj-color').value;
+  if (!name) { showToast('⚠ Informe o nome da matéria', 'warn'); return; }
+  state.subjects.push({ id: Date.now().toString(), name, concurso, meta, color, hoursStudied: 0 });
+  save();
+  document.getElementById('subj-name').value='';
+  document.getElementById('subj-concurso').value='';
+  document.getElementById('subj-meta').value='';
+  renderSubjects(); renderGoals(); updateSelects();
+  showToast('✅ Matéria adicionada!');
+}
+
+function deleteSubject(id) {
+  state.subjects = state.subjects.filter(s=>s.id!==id);
+  save(); renderSubjects(); renderGoals(); updateSelects();
+}
+
+function renderSubjects() {
+  const grid = document.getElementById('subject-grid');
+  if (!state.subjects.length) {
+    grid.innerHTML = '<div class="empty-state"><div class="empty-icon">📚</div>Nenhuma matéria cadastrada</div>';
+    return;
+  }
+  grid.innerHTML = state.subjects.map(s=>{
+    const pct = s.meta ? Math.min(100, Math.round((s.hoursStudied/s.meta)*100)) : 0;
+    const hrs = s.hoursStudied.toFixed(1);
+    return `
+    <div class="subject-card" style="border-left:none">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:4px;background:${s.color};border-radius:var(--r) 0 0 var(--r)"></div>
+      <div style="padding-left:8px">
+        <div class="subject-card-header">
+          <div>
+            <div class="subject-name">${s.name}</div>
+            <div class="subject-concurso">${s.concurso||'—'}</div>
+          </div>
+          <div class="subject-actions">
+            <button class="icon-btn del" onclick="deleteSubject('${s.id}')" title="Remover">✕</button>
+          </div>
+        </div>
+        <div class="subject-hours">
+          <span class="subject-hours-val" style="color:${s.color}">${hrs}</span>
+          <span class="subject-hours-label">h estudadas${s.meta?' / '+s.meta+'h meta':''}</span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${s.color}"></div></div>
+        <div class="subject-meta">${pct}% da meta${s.meta?' ('+s.meta+'h)':''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── GOALS ──
+function addGoal() {
+  const title = document.getElementById('meta-title').value.trim();
+  const total = parseFloat(document.getElementById('meta-total').value)||0;
+  const current = parseFloat(document.getElementById('meta-current').value)||0;
+  const deadline = document.getElementById('meta-deadline').value;
+  if (!title || !total) { showToast('⚠ Preencha título e meta','warn'); return; }
+  state.goals.push({ id: Date.now().toString(), title, total, current, deadline });
+  save(); renderGoals();
+  document.getElementById('meta-title').value='';
+  document.getElementById('meta-total').value='';
+  document.getElementById('meta-current').value='';
+  document.getElementById('meta-deadline').value='';
+  showToast('🎯 Meta adicionada!');
+}
+
+function deleteGoal(id) {
+  state.goals = state.goals.filter(g=>g.id!==id);
+  save(); renderGoals();
+}
+
+function renderGoals() {
+  const list = document.getElementById('goals-list');
+  const allGoals = [
+    ...state.subjects.map(s=>({ id:'subj_'+s.id, title:s.name+' (horas)', total:s.meta||0, current:s.hoursStudied, deadline:'', color:s.color, isSubj:true })),
+    ...state.goals.map(g=>({...g, color:'var(--blue)', isSubj:false}))
+  ].filter(g=>g.total>0);
+
+  if (!allGoals.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">🎯</div>Cadastre matérias para ver suas metas</div>';
+    return;
+  }
+  list.innerHTML = allGoals.map(g=>{
+    const pct = Math.min(100, Math.round((g.current/g.total)*100));
+    const r = 28; const circ = 2*Math.PI*r;
+    const dash = circ * pct/100;
+    let deadlineHtml = '';
+    if (g.deadline) {
+      const diff = Math.ceil((new Date(g.deadline) - new Date()) / 86400000);
+      if (diff < 0) deadlineHtml = `<span class="goal-deadline deadline-late">⚠ ${Math.abs(diff)}d atrasado</span>`;
+      else if (diff <= 7) deadlineHtml = `<span class="goal-deadline deadline-warn">⏳ ${diff}d restantes</span>`;
+      else deadlineHtml = `<span class="goal-deadline deadline-ok">📅 ${diff}d restantes</span>`;
+    }
+    const delBtn = g.isSubj ? '' : `<button class="icon-btn del" onclick="deleteGoal('${g.id}')" style="flex-shrink:0">✕</button>`;
+    return `
+    <div class="goal-card">
+      <div class="goal-ring">
+        <svg width="64" height="64" viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="${r}" fill="none" stroke="var(--border)" stroke-width="6"/>
+          <circle cx="32" cy="32" r="${r}" fill="none" stroke="${g.color}" stroke-width="6"
+            stroke-dasharray="${dash} ${circ}" stroke-linecap="round"/>
+        </svg>
+        <div class="goal-ring-text" style="color:${g.color}">${pct}%</div>
+      </div>
+      <div class="goal-info">
+        <div class="goal-name">${g.title}</div>
+        <div class="goal-detail">${g.current.toFixed?g.current.toFixed(1):g.current} / ${g.total}</div>
+        ${deadlineHtml}
+      </div>
+      ${delBtn}
+    </div>`;
+  }).join('');
+}
+
+// ── REVISIONS ──
+let revFilter = 'all';
+function setRevDate(days) {
+  const d = new Date(); d.setDate(d.getDate()+days);
+  document.getElementById('rev-date').value = d.toISOString().split('T')[0];
+}
+
+function addRevision() {
+  const subId = document.getElementById('rev-subject-sel').value;
+  const topic = document.getElementById('rev-topic').value.trim();
+  const date = document.getElementById('rev-date').value;
+  if (!subId || !date) { showToast('⚠ Selecione matéria e data','warn'); return; }
+  const subj = state.subjects.find(s=>s.id===subId);
+  state.revisions.push({
+    id: Date.now().toString(),
+    subjectId: subId,
+    subjectName: subj.name,
+    subjectColor: subj.color,
+    topic: topic||'Revisão geral',
+    date
+  });
+  save(); renderRevisions(); updateRevBadge(); renderRevHoje();
+  document.getElementById('rev-topic').value='';
+  document.getElementById('rev-date').value='';
+  showToast('📅 Revisão agendada!');
+}
+
+function deleteRevision(id) {
+  state.revisions = state.revisions.filter(r=>r.id!==id);
+  save(); renderRevisions(); updateRevBadge(); renderRevHoje();
+}
+
+function filterRevs(f, el) {
+  revFilter = f;
+  document.querySelectorAll('#rev-filter-row .chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderRevisions();
+}
+
+function revStatus(dateStr) {
+  const today = new Date().toISOString().split('T')[0];
+  const diff = Math.ceil((new Date(dateStr) - new Date(today)) / 86400000);
+  if (diff < 0) return { label:'Atrasada', cls:'rev-past', key:'atrasadas' };
+  if (diff === 0) return { label:'Hoje', cls:'rev-today', key:'hoje' };
+  if (diff <= 7) return { label:`Em ${diff}d`, cls:'rev-soon', key:'proximas' };
+  return { label: new Date(dateStr+'T12:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}), cls:'rev-future', key:'future' };
+}
+
+function renderRevisions() {
+  const list = document.getElementById('rev-list');
+  let revs = [...state.revisions].sort((a,b)=>a.date.localeCompare(b.date));
+  if (revFilter !== 'all') {
+    revs = revs.filter(r => {
+      const st = revStatus(r.date);
+      if (revFilter === 'hoje') return st.key === 'hoje';
+      if (revFilter === 'proximas') return st.key === 'proximas' || st.key === 'hoje';
+      if (revFilter === 'atrasadas') return st.key === 'atrasadas';
+      return true;
+    });
+  }
+  if (!revs.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">📅</div>Nenhuma revisão encontrada</div>';
+    return;
+  }
+  list.innerHTML = revs.map(r=>{
+    const d = new Date(r.date+'T12:00');
+    const day = d.getDate().toString().padStart(2,'0');
+    const month = d.toLocaleDateString('pt-BR',{month:'short'}).replace('.','');
+    const st = revStatus(r.date);
+    return `
+    <div class="rev-item">
+      <div class="rev-date-box">
+        <div class="rev-day">${day}</div>
+        <div class="rev-month">${month}</div>
+      </div>
+      <div style="width:3px;height:40px;background:${r.subjectColor};border-radius:2px;flex-shrink:0"></div>
+      <div class="rev-info">
+        <div class="rev-subject">${r.subjectName}</div>
+        <div class="rev-topic">${r.topic}</div>
+      </div>
+      <span class="rev-badge ${st.cls}">${st.label}</span>
+      <button class="rev-del" onclick="deleteRevision('${r.id}')" title="Remover">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function updateRevBadge() {
+  const today = new Date().toISOString().split('T')[0];
+  const pending = state.revisions.filter(r=> r.date <= today).length;
+  const badge = document.getElementById('rev-badge');
+  if (pending > 0) { badge.style.display=''; badge.textContent = pending; }
+  else badge.style.display='none';
+}
+
+function renderRevHoje() {
+  const today = new Date().toISOString().split('T')[0];
+  const revs = state.revisions.filter(r=>r.date===today);
+  const el = document.getElementById('rev-hoje-list');
+  if (!revs.length) { el.innerHTML='<div style="color:var(--muted);font-size:13px">Nenhuma revisão para hoje</div>'; return; }
+  el.innerHTML = revs.map(r=>`
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div style="width:3px;height:28px;background:${r.subjectColor};border-radius:2px;flex-shrink:0"></div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:600">${r.subjectName}</div><div style="font-size:11px;color:var(--muted)">${r.topic}</div></div>
+    </div>`).join('');
+}
+
+// ── HISTÓRICO ──
+function renderHistorico() {
+  // stats
+  const totalSecs = state.sessions.reduce((a,s)=>a+s.seconds,0);
+  const today = new Date().toISOString().split('T')[0];
+  const todaySecs = state.sessions.filter(s=>s.date.startsWith(today)).reduce((a,s)=>a+s.seconds,0);
+  const days = new Set(state.sessions.map(s=>s.date.split('T')[0])).size;
+  document.getElementById('hist-stats').innerHTML = `
+    <div class="stat-mini"><div class="stat-mini-val">${state.sessions.length}</div><div class="stat-mini-label">Sessões</div></div>
+    <div class="stat-mini"><div class="stat-mini-val">${Math.floor(totalSecs/3600)}h</div><div class="stat-mini-label">Total estudado</div></div>
+    <div class="stat-mini"><div class="stat-mini-val">${fmtTime(todaySecs)}</div><div class="stat-mini-label">Hoje</div></div>
+    <div class="stat-mini"><div class="stat-mini-val">${days}</div><div class="stat-mini-label">Dias ativos</div></div>`;
+
+  const body = document.getElementById('hist-body');
+  if (!state.sessions.length) {
+    body.innerHTML='<div class="empty-state"><div class="empty-icon">🕐</div>Nenhuma sessão registrada ainda</div>';
+    return;
+  }
+  body.innerHTML = state.sessions.map(s=>{
+    const d = new Date(s.date).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'});
+    return `
+    <div class="hist-row">
+      <span style="display:flex;align-items:center;gap:8px">
+        <span style="width:8px;height:8px;border-radius:50%;background:${s.subjectColor};flex-shrink:0;display:inline-block"></span>
+        ${s.subjectName}
+      </span>
+      <span style="color:var(--muted)">${d}</span>
+      <span style="font-family:var(--mono);color:var(--green)">${fmtTime(s.seconds)}</span>
+      <span><span class="hist-tag" style="background:rgba(74,158,255,.12);color:var(--blue)">${s.concurso||'—'}</span></span>
+      <span><button class="icon-btn del" onclick="deleteSession('${s.id}')" title="Remover">✕</button></span>
+    </div>`;
+  }).join('');
+}
+
+function deleteSession(id) {
+  state.sessions = state.sessions.filter(s=>s.id!==id);
+  save(); renderHistorico();
+}
+
+// ── SESSION TODAY (sidebar) ──
+function renderSessionsToday() {
+  const today = new Date().toISOString().split('T')[0];
+  const todaySessions = state.sessions.filter(s=>s.date.startsWith(today));
+  const el = document.getElementById('sessions-today');
+  if (!todaySessions.length) {
+    el.innerHTML='<div class="empty-state" style="padding:20px 0"><div class="empty-icon">📖</div>Nenhuma sessão ainda</div>';
+    return;
+  }
+  el.innerHTML = todaySessions.map(s=>`
+    <div class="session-mini-item">
+      <div class="s-color" style="background:${s.subjectColor}"></div>
+      <div class="s-info">
+        <div class="s-subject">${s.subjectName}</div>
+        <div class="s-time">${new Date(s.date).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div>
+      </div>
+      <div class="s-dur">${fmtTime(s.seconds)}</div>
+    </div>`).join('');
+}
+
+// ── SELECTS ──
+function updateSelects() {
+  const opts = '<option value="">Selecione...</option>' +
+    state.subjects.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  ['timer-subject-sel','rev-subject-sel'].forEach(id=>{
+    const el = document.getElementById(id);
+    const cur = el.value;
+    el.innerHTML = id==='timer-subject-sel'?'<option value="">— Selecione a matéria —</option>'+state.subjects.map(s=>`<option value="${s.id}">${s.name}</option>`).join(''):opts;
+    if (state.subjects.find(s=>s.id===cur)) el.value=cur;
+  });
+}
+
+// ── TOAST ──
+function showToast(msg, type='ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = type==='warn'?'var(--yellow)':'var(--green)';
+  t.style.color = '#0D0F14';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+// ── NAVIGATION ──
+function goPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── INIT ──
+document.getElementById('total-hoje-val').textContent = fmtTime(state.todaySeconds);
+updateSelects();
+renderSubjects();
+renderGoals();
+renderRevisions();
+updateRevBadge();
+renderRevHoje();
+renderSessionsToday();
+renderHistorico();
+
+// default rev date
+document.getElementById('rev-date').value = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
